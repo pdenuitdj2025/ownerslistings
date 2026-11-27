@@ -3,8 +3,7 @@
 (function () {
   var LS = "vk-lang";
   function stored() { try { return localStorage.getItem(LS); } catch (e) { return null; } }
-  var lang = stored() || (/^el/i.test(navigator.language || "el") ? "el" : "en");
-  if (!stored() && !/^el/i.test(navigator.language || "")) lang = "en";
+  var lang = stored() === "en" ? "en" : "el";   // Greek by default for everyone; English only after the visitor picks EN
 
   var D = {
     /* ---- shared / navigation ---- */
