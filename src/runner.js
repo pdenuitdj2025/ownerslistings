@@ -24,12 +24,13 @@ const SITES = [
   { key: "spiti24", label: "Spiti24", run: scrapeSpiti24, land: scrapeSpiti24Land, landAgency: (page, o) => scrapeSpiti24Land(page, { agency: true, cat: o.cat || "land", maxPages: o.maxPages, start: o.start, maxMs: 10 * 60 * 1000 }) },
 ];
 
-let running = false;
+let running = false, runStarted = 0;
 export const isRunning = () => running;
+export const runAge = () => (running ? Date.now() - runStarted : 0);
 
 export async function runAll({ verify = true, enrich = false, phones = false, scan = false } = {}) {
   if (running) return { skipped: true };
-  running = true;
+  running = true; runStarted = Date.now();
   const started = new Date().toISOString();
   const sites = (await kvGet("sites")) || {};
   let totalNew = 0, totalMerged = 0;
@@ -37,12 +38,14 @@ export async function runAll({ verify = true, enrich = false, phones = false, sc
   const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-blink-features=AutomationControlled"] });
   try {
     for (const s of SITES) {
-      let context, page;
+      let context, page, guard;
       try {
         context = await browser.newContext({ userAgent: UA, locale: "el-GR", timezoneId: "Europe/Athens", viewport: { width: 1366, height: 900 }, storageState: s.login ? await loadState(s.key) : undefined, proxy: s.proxy ? proxyOpt() : undefined });
         await context.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => undefined }));
         page = await context.newPage();
         page.setDefaultTimeout(30000);
+        // watchdog: one site can never hold up the run. After 75 min its browser tab is closed, which ends whatever it was stuck on.
+        guard = setTimeout(() => { console.error(`[${s.label}] stuck for 75 min: closing it and moving on to the next site`); context?.close().catch(() => {}); }, 75 * 60 * 1000);
         if (s.login) await ensureLogin(page, context, { site: s.key, label: s.label, ...s.login });
         if (scan) {   // full re-check of every listing: dead ads and ads without a photo are removed
           const since = (await kvGet("scanStartedAt")) || new Date().toISOString();
@@ -110,6 +113,7 @@ export async function runAll({ verify = true, enrich = false, phones = false, sc
         try { diag = { url: page.url(), title: (await page.title()).slice(0, 120), body: (await page.locator("body").innerText({ timeout: 3000 })).replace(/\s+/g, " ").slice(0, 200), buttons: (await page.getByRole("button").allInnerTexts()).map((t) => t.trim()).filter(Boolean).slice(0, 12) }; } catch { /* page gone */ }
         sites[s.key] = { status: e.code || "error", message: e.message.slice(0, 300), at: new Date().toISOString(), ...diag };
       } finally {
+        clearTimeout(guard);
         await context?.close().catch(() => {});
       }
       await kvSet("sites", sites);
@@ -126,7 +130,7 @@ export async function runAll({ verify = true, enrich = false, phones = false, sc
 // Slow on purpose, resumable: progress is kept in the database, so a restart continues where it stopped.
 export async function runSweep() {
   if (running) return { skipped: true };
-  running = true;
+  running = true; runStarted = Date.now();
   let st = (await kvGet("sweep")) || {};
   if (!st.startedAt || st.done) st = { startedAt: new Date().toISOString(), ai: 0, page: 1, prev: "", ads: 0, created: 0, done: false };
   const s = SITES.find((x) => x.key === "spitogatos");

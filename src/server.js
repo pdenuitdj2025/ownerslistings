@@ -5,7 +5,7 @@ import { makeZip } from "./zip.js";
 import { collectGalleries } from "./gallery.js";
 import { init, fixXe1, fixXe2, fixPrice1, fixPrice2, fixHotel1, pool, kvGet, kvSet, toApi } from "./db.js";
 import { mergeAds } from "./merge.js";
-import { runAll, runSweep, isRunning, debugPage } from "./runner.js";
+import { runAll, runSweep, isRunning, runAge, debugPage } from "./runner.js";
 import { initSaas, mountSaas } from "./saas.js";
 
 const RUN_HOURS = (process.env.RUN_HOURS_ATHENS || "10,16,22").split(",").map(Number).filter((n) => n >= 0 && n < 24).sort((a, b) => a - b);   // scrape three times a day, Athens time
@@ -231,3 +231,8 @@ setInterval(async () => {
 
 // One-time: the house account starts clean (no contacted/skipped marks or notes carried over from before office accounts).
 (async () => { try { if (!(await kvGet("marksReset1"))) { const a = await pool.query("DELETE FROM org_marks WHERE org_id=1"); await pool.query("UPDATE listings SET status='new', note='' WHERE status<>'new' OR note<>''"); await kvSet("marksReset1", true); console.log("house marks reset:", a.rowCount); } } catch (e) { console.error(e); } })();
+
+// Last-resort safety net: a run should take under 2 hours. If one is still "running" after 4 hours it is stuck
+// (this happened on 15 Dec: the run froze inside xe.gr and blocked every run for 6 days). Exit, so Railway
+// restarts the app; the unfinished scheduled run then starts again by itself.
+setInterval(() => { if (runAge() > 4 * 3600e3) { console.error("run stuck for over 4 hours: restarting the app"); process.exit(1); } }, 60 * 1000);

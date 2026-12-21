@@ -2,6 +2,7 @@ import pg from "pg";
 
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
+  statement_timeout: 5 * 60 * 1000,   // a query that hangs can never freeze the scraper
   ssl: process.env.DATABASE_URL && /railway\.internal/.test(process.env.DATABASE_URL) ? false : (process.env.PGSSL === "1" ? { rejectUnauthorized: false } : false),
 });
 
