@@ -146,7 +146,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .plans{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:14px}@media(max-width:560px){.plans{grid-template-columns:1fr}}.plan{border:1px solid var(--line);border-radius:16px;padding:20px;background:#fff}.plan.best{border:2px solid var(--blue);background:var(--soft)}.plan form{margin:0}.tag{display:inline-block;background:var(--blue);color:#fff;font-weight:800;font-size:.72rem;letter-spacing:.06em;padding:3px 9px;border-radius:99px}.big{font-size:1.8rem;font-weight:800;margin:6px 0 0}
 .box{background:var(--soft);border-radius:14px;padding:16px 18px;margin-top:10px}.rowf{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.rowf label{margin:0;flex:1;min-width:150px}.rowf .btn{width:auto;margin:0}
 ul.team{list-style:none;padding:0;margin:10px 0}ul.team li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}ul.team form{margin:0}
-code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-all;font-size:.9rem}footer{max-width:1040px;margin:0 auto;padding:24px;color:var(--mut);font-size:.85rem}footer a{color:var(--mut)}</style><script src="/i18n.js?v=8" defer></script></head>
+code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-all;font-size:.9rem}footer{max-width:1040px;margin:0 auto;padding:24px;color:var(--mut);font-size:.85rem}footer a{color:var(--mut)}</style><script src="/i18n.js?v=9" defer></script></head>
 <body><div class="top"><a class="logo" href="/"><img src="/logo.png" alt="">${esc(BRAND)}</a><a href="/" class="mut">Αρχική</a></div>${body}
 <footer>© ${new Date().getFullYear()} Touslemonde LLC · <a href="/terms">Όροι</a> · <a href="/privacy">Απόρρητο</a> · <a href="/contact">Επικοινωνία</a></footer></body></html>`;
 
@@ -250,12 +250,20 @@ export function mountSaas(app, { appFile, publicDir }) {
     const j = await r.json().catch(() => ({}));
     return r.ok && String(j.success) === "true" ? "sent" : "formsubmit " + r.status + " " + String(j.message || "").slice(0, 120);
   }
+  // "I'm not a robot" box: ticking it asks the server for a second signed code, tied to this page's own code
+  app.post("/api/contact/check", (req, res) => {
+    const tk = readForm(req.body?.tk), age = tk ? Date.now() - tk.t : -1;
+    if (!tk || tk.f !== "contact" || age < 1000 || age > 6 * 36e5) return res.status(400).json({ ok: false });
+    res.json({ ok: true, hk: signState({ f: "human", p: tk.t }) });
+  });
   app.post("/api/contact", async (req, res) => {
     const b = req.body || {}, name = String(b.name || "").trim().slice(0, 120), email = String(b.email || "").trim().slice(0, 200), message = String(b.message || "").trim().slice(0, 4000);
     if (b.website) return res.json({ ok: true });   // the hidden field only robots fill in
     // bot checks: a signed form token (filled in faster than 3 s, or a stale/forged page = robot) and too many links
     const tk = readForm(b.tk), age = tk ? Date.now() - tk.t : -1;
     if (!tk || tk.f !== "contact" || age < 3000 || age > 6 * 36e5) return res.status(400).json({ ok: false, error: "bot" });
+    const hk = readForm(b.hk);
+    if (!hk || hk.f !== "human" || hk.p !== tk.t) return res.status(400).json({ ok: false, error: "robot" });   // the box was not ticked
     if ((String(b.message || "").match(/https?:\/\/|www\./gi) || []).length > 2) return res.status(400).json({ ok: false, error: "bot" });
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 10) return res.status(400).json({ ok: false, error: "invalid" });
     const t = sentBy.get(req.ip) || [], recent = t.filter((x) => Date.now() - x < 36e5);
@@ -275,14 +283,20 @@ export function mountSaas(app, { appFile, publicDir }) {
 <label for="cm">Το μήνυμά σας</label><textarea id="cm" name="message" maxlength="4000" rows="6" required style="width:100%;padding:12px;font:inherit;border:1px solid #c5d2e2;border-radius:10px;background:#fff;margin-top:6px;resize:vertical"></textarea>
 <label style="position:absolute;left:-9999px" aria-hidden="true">Αφήστε αυτό το πεδίο κενό<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
 <input type="hidden" name="tk" value="${signState({ f: "contact" })}">
+<label for="hb" style="display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:14px 16px;border:1px solid #c5d2e2;border-radius:10px;background:#f7f9fc;cursor:pointer;font-weight:600"><input id="hb" type="checkbox" style="width:22px;height:22px;margin:0;flex:none;accent-color:#0A5A9A;cursor:pointer"><span>Δεν είμαι ρομπότ</span></label>
 <p id="cmsg" role="status" hidden></p><button class="btn">Αποστολή μηνύματος</button></form></div></main>
 <script>(function(){var f=document.getElementById("cf"),m=document.getElementById("cmsg"),b=f.querySelector("button");function say(k,t){m.hidden=false;m.className=k;m.textContent=t}
+var hb=document.getElementById("hb"),hk="";
+hb.addEventListener("change",function(e){hk="";if(!hb.checked)return;if(!e.isTrusted){hb.checked=false;return}hb.disabled=true;
+fetch("/api/contact/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({tk:f.elements.tk.value})}).then(function(r){return r.json()}).then(function(j){hb.disabled=false;if(j.ok){hk=j.hk;m.hidden=true}else{hb.checked=false;say("err","Ο έλεγχος ασφαλείας δεν πέρασε. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.")}})
+.catch(function(){hb.disabled=false;hb.checked=false;say("err","Ο έλεγχος ασφαλείας δεν πέρασε. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.")})});
 f.addEventListener("submit",function(e){e.preventDefault();var n=f.elements.name.value.trim(),em=f.elements.email.value.trim(),ms=f.elements.message.value.trim();
 if(!n||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(em)||ms.length<10){say("err","Συμπληρώστε όνομα, έγκυρο email και μήνυμα τουλάχιστον 10 χαρακτήρων.");return}
+if(!hk){say("err","Τσεκάρετε το «Δεν είμαι ρομπότ» και δοκιμάστε ξανά.");return}
 b.disabled=true;b.textContent="Αποστολή…";m.hidden=true;
-fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,email:em,message:ms,website:f.elements.website.value,tk:f.elements.tk.value})})
+fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,email:em,message:ms,website:f.elements.website.value,tk:f.elements.tk.value,hk:hk})})
 .then(function(r){return r.json().then(function(j){j.status=r.status;return j})}).then(function(j){b.disabled=false;b.textContent="Αποστολή μηνύματος";
-if(j.ok){f.reset();say("ok","Το μήνυμά σας στάλθηκε. Θα σας απαντήσουμε με email.")}else say("err",j.status===429?"Στείλατε πολλά μηνύματα. Δοκιμάστε ξανά αργότερα.":j.error==="invalid"?"Ελέγξτε τα πεδία και δοκιμάστε ξανά.":j.error==="bot"?"Ο έλεγχος ασφαλείας δεν πέρασε. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.":"Το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.")})
+if(j.ok){f.reset();hk="";say("ok","Το μήνυμά σας στάλθηκε. Θα σας απαντήσουμε με email.")}else say("err",j.status===429?"Στείλατε πολλά μηνύματα. Δοκιμάστε ξανά αργότερα.":j.error==="invalid"?"Ελέγξτε τα πεδία και δοκιμάστε ξανά.":j.error==="robot"?"Τσεκάρετε το «Δεν είμαι ρομπότ» και δοκιμάστε ξανά.":j.error==="bot"?"Ο έλεγχος ασφαλείας δεν πέρασε. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.":"Το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.")})
 .catch(function(){b.disabled=false;b.textContent="Αποστολή μηνύματος";say("err","Το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.")})})})();</script>`)));
 
   app.get("/api/public", async (_q, res) => {
