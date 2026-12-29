@@ -146,7 +146,7 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .plans{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:14px}@media(max-width:560px){.plans{grid-template-columns:1fr}}.plan{border:1px solid var(--line);border-radius:16px;padding:20px;background:#fff}.plan.best{border:2px solid var(--blue);background:var(--soft)}.plan form{margin:0}.tag{display:inline-block;background:var(--blue);color:#fff;font-weight:800;font-size:.72rem;letter-spacing:.06em;padding:3px 9px;border-radius:99px}.big{font-size:1.8rem;font-weight:800;margin:6px 0 0}
 .box{background:var(--soft);border-radius:14px;padding:16px 18px;margin-top:10px}.rowf{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.rowf label{margin:0;flex:1;min-width:150px}.rowf .btn{width:auto;margin:0}
 ul.team{list-style:none;padding:0;margin:10px 0}ul.team li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}ul.team form{margin:0}
-code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-all;font-size:.9rem}footer{max-width:1040px;margin:0 auto;padding:24px;color:var(--mut);font-size:.85rem}footer a{color:var(--mut)}</style><script src="/i18n.js?v=9" defer></script></head>
+code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-all;font-size:.9rem}footer{max-width:1040px;margin:0 auto;padding:24px;color:var(--mut);font-size:.85rem}footer a{color:var(--mut)}</style><script src="/i18n.js?v=10" defer></script></head>
 <body><div class="top"><a class="logo" href="/"><img src="/logo.png" alt="">${esc(BRAND)}</a><a href="/" class="mut">Αρχική</a></div>${body}
 <footer>© ${new Date().getFullYear()} Touslemonde LLC · <a href="/terms">Όροι</a> · <a href="/privacy">Απόρρητο</a> · <a href="/contact">Επικοινωνία</a></footer></body></html>`;
 
@@ -277,13 +277,21 @@ export function mountSaas(app, { appFile, publicDir }) {
       res.json({ ok: true });
     } catch (e) { console.error("contact", e.message); res.status(500).json({ ok: false, error: "server" }); }
   });
-  app.get("/contact", (_q, res) => res.set("Cache-Control", "no-store").send(shell("Επικοινωνία", `<main><div class="card"><h1>Επικοινωνία</h1><p class="mut">Απαντάμε με email. Έχετε ερώτηση για τη συνδρομή σας, μια πληρωμή, τα δεδομένα σας ή το εργαλείο; Γράψτε μας εδώ.</p>
+  app.get("/contact", (_q, res) => res.set("Cache-Control", "no-store").send(shell("Επικοινωνία", `<style>
+main.ct{max-width:752px}.ct .card{padding:48px;border-radius:24px}.ct h1{font-size:2.7rem;margin:0 0 8px}.ct .lead{font-size:1.08rem;line-height:1.65;margin:34px 0 0;color:#3d4f6b}
+.ct label{font-size:.95rem;font-weight:700;margin-top:22px}.ct input[type=text],.ct input[type=email],.ct textarea{display:block;width:100%;box-sizing:border-box;padding:14px 16px;font:inherit;color:var(--ink);background:#f1f4f9;border:1px solid transparent;border-radius:12px;margin-top:8px}
+.ct textarea{resize:vertical;min-height:170px}.ct input[type=text]:focus,.ct input[type=email]:focus,.ct textarea:focus{outline:0;background:#fff;border-color:#0A5A9A;box-shadow:0 0 0 3px rgba(10,90,154,.16)}
+.ct label.rb{display:flex;align-items:center;gap:14px;width:330px;max-width:100%;box-sizing:border-box;min-height:70px;margin:18px 0 0;padding:0 20px 0 18px;background:#f1f4f9;border:1px solid #c9d3e0;border-radius:14px;font-size:1rem;font-weight:500;cursor:pointer}.rb span{flex:1}.rb svg{flex:none;color:#5b6f8c}
+.rb input{appearance:none;-webkit-appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid #93a3ba;border-radius:7px;background:#fff center/18px no-repeat;cursor:pointer}
+.rb input:checked{border-color:#0A5A9A;background-color:#0A5A9A;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E")}.rb input:focus-visible{outline:3px solid rgba(10,90,154,.35);outline-offset:2px}.rb input:disabled{opacity:.5}
+.ct .btn{width:auto;padding:15px 26px}@media(max-width:600px){.ct .card{padding:28px 22px}.ct h1{font-size:2.1rem}.ct .lead{margin-top:22px}.ct .btn{width:100%}}
+</style><main class="ct"><div class="card"><h1>Επικοινωνία</h1><p class="mut">Απαντάμε με email.</p><p class="lead">Έχετε ερώτηση για τη συνδρομή σας, μια πληρωμή, τα δεδομένα σας ή το εργαλείο; Γράψτε μας εδώ και θα σας απαντήσουμε με email.</p>
 <form id="cf" novalidate><label for="cn">Το όνομά σας</label><input id="cn" type="text" name="name" autocomplete="name" maxlength="120" required>
 <label for="ce">Το email σας</label><input id="ce" type="email" name="email" autocomplete="email" maxlength="200" required>
-<label for="cm">Το μήνυμά σας</label><textarea id="cm" name="message" maxlength="4000" rows="6" required style="width:100%;padding:12px;font:inherit;border:1px solid #c5d2e2;border-radius:10px;background:#fff;margin-top:6px;resize:vertical"></textarea>
+<label for="cm">Το μήνυμά σας</label><textarea id="cm" name="message" maxlength="4000" rows="6" required></textarea>
 <label style="position:absolute;left:-9999px" aria-hidden="true">Αφήστε αυτό το πεδίο κενό<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
 <input type="hidden" name="tk" value="${signState({ f: "contact" })}">
-<label for="hb" style="display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:14px 16px;border:1px solid #c5d2e2;border-radius:10px;background:#f7f9fc;cursor:pointer;font-weight:600"><input id="hb" type="checkbox" style="width:22px;height:22px;margin:0;flex:none;accent-color:#0A5A9A;cursor:pointer"><span>Δεν είμαι ρομπότ</span></label>
+<label for="hb" class="rb"><input id="hb" type="checkbox"><span>Δεν είμαι ρομπότ</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></label>
 <p id="cmsg" role="status" hidden></p><button class="btn">Αποστολή μηνύματος</button></form></div></main>
 <script>(function(){var f=document.getElementById("cf"),m=document.getElementById("cmsg"),b=f.querySelector("button");function say(k,t){m.hidden=false;m.className=k;m.textContent=t}
 var hb=document.getElementById("hb"),hk="";
