@@ -3,6 +3,8 @@
 <title>vresakinita</title><link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1"><link rel="manifest" href="/site.webmanifest"><meta name="apple-mobile-web-app-title" content="vresakinita">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<meta name="theme-color" content="#F7F6F2">
+<script>(function(){var t="light";try{if(localStorage.getItem("vk-theme")==="dark")t="dark"}catch(e){}document.documentElement.setAttribute("data-theme",t);if(t==="dark")document.querySelector('meta[name="theme-color"]').content="#0E2C52"})();</script>
 <style>
 /* Layout: one working column — status bar, filter rail, then a dense list of listing rows (photo · facts · price · status) */
 :root{
@@ -151,7 +153,6 @@ input,select{border-radius:10px;padding:9px 11px;background:var(--bg)}
 .ms>button{border-radius:10px}.ms .pop{border-radius:14px;box-shadow:var(--sh-lg)}
 .tab{font-weight:600;padding:7px 14px}.tab[aria-pressed="true"]{background:var(--fg);border-color:var(--fg);color:var(--bg)}
 .exp button,.ms .pop .pa button{padding:6px 12px;font-weight:600}.exp .go{background:var(--accent);border-color:var(--accent);color:#fff}
-:root[data-theme="dark"] .exp .go{color:#0B1626}
 .row{border-radius:18px;padding:14px;box-shadow:var(--sh);transition:box-shadow .2s,transform .2s}
 .row:hover{box-shadow:var(--sh-lg)}
 .row.is-new{border-left:1px solid var(--line);box-shadow:inset 4px 0 0 var(--new),var(--sh)}
@@ -184,10 +185,27 @@ input,select{border-radius:10px;padding:9px 11px;background:var(--bg)}
 .exp .go,.open{background:linear-gradient(135deg,#0B5C9B,#0C3F78);border-color:transparent;color:#fff}
 .tab[aria-pressed="true"],.seg button[aria-pressed="true"]{background:linear-gradient(135deg,#0E2C52,#12427A);border-color:transparent;color:#fff}
 .price{color:var(--fg)}
+
+/* ---- light theme (default): off-white everywhere, the blue header belongs to the dark theme ---- */
+:root[data-theme="light"]{--bg:#F7F6F2;--surface:#fff;--line:#E4E2DA;--muted:#5C6B80;color-scheme:light}
+[data-theme="light"] .topbar{background:#F7F6F2;border-bottom:1px solid var(--line)}
+[data-theme="light"] .brandmark{color:var(--fg)}
+[data-theme="light"] .topbar .count{background:#fff;border-color:var(--line);color:var(--muted)}[data-theme="light"] .topbar .count b{color:var(--fg)}
+[data-theme="light"] #acct,[data-theme="light"] #logout{background:#fff!important;border-color:var(--line)!important;color:var(--fg)!important}
+[data-theme="light"] #acct:hover,[data-theme="light"] #logout:hover{background:var(--accent-soft)!important}
+[data-theme="light"] .topbar .vk-lang{background:#ECEAE3;color:var(--fg)}[data-theme="light"] .topbar .vk-lang button[aria-pressed=true]{background:#12305A;color:#fff}
+[data-theme="light"] .tool-hero{background:#F7F6F2;color:var(--fg)}[data-theme="light"] .tool-hero h1{color:var(--fg)}[data-theme="light"] .tool-hero h1 span{color:var(--accent)}[data-theme="light"] .tool-hero .sub{color:var(--muted)}
+.brandmark .lg-l{display:none}[data-theme="light"] .brandmark .lg-l{display:block}[data-theme="light"] .brandmark .lg-d{display:none}
+.vk-theme{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;flex:none;margin-left:8px}
+.vk-theme button{all:unset;cursor:pointer;display:grid;place-items:center;width:32px;height:26px;border-radius:999px;opacity:.7}.vk-theme button:focus-visible{outline:2px solid #3FA0DC;outline-offset:1px}
+.vk-theme button[aria-pressed=true]{background:#fff;color:#0E2C52;opacity:1}
+@media (max-width:820px){.topbar>div{gap:8px}.vk-theme{order:1;margin-left:auto}.topbar .vk-lang{order:1;margin-left:0!important}.topbar .counts{order:2;width:100%;margin-left:0}#acct,.topbar form{order:3}}
+[data-theme="light"] .vk-theme{background:#ECEAE3;color:var(--fg)}[data-theme="light"] .vk-theme button[aria-pressed=true]{background:#12305A;color:#fff}
 </style>
 </head><body>
 
-<div class="topbar"><div><a class="brandmark" href="/app"><img src="/logo-white.png" alt="">vresakinita</a><div class="counts" id="counts"></div><a id="acct" href="/account">Λογαριασμός</a><form method="post" action="/logout" style="display:inline;margin:0"><button id="logout" type="submit">Αποσύνδεση</button></form></div></div>
+<div class="topbar"><div><a class="brandmark" href="/app"><img class="lg-l" src="/logo.png" alt=""><img class="lg-d" src="/logo-white.png" alt="">vresakinita</a><div class="counts" id="counts"></div><a id="acct" href="/account">Λογαριασμός</a><form method="post" action="/logout" style="display:inline;margin:0"><button id="logout" type="submit">Αποσύνδεση</button></form><div class="vk-theme" role="group" aria-label="Θέμα"><button type="button" data-th="light" title="Ανοιχτό θέμα" aria-label="Ανοιχτό θέμα"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button type="button" data-th="dark" title="Σκούρο θέμα" aria-label="Σκούρο θέμα"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button></div></div></div>
+<script>(function(){var r=document.documentElement,b=document.querySelectorAll(".vk-theme button");function p(){var t=r.getAttribute("data-theme");b.forEach(function(x){x.setAttribute("aria-pressed",x.dataset.th===t)});document.querySelector('meta[name="theme-color"]').content=t==="dark"?"#0E2C52":"#F7F6F2"}b.forEach(function(x){x.addEventListener("click",function(){r.setAttribute("data-theme",x.dataset.th);try{localStorage.setItem("vk-theme",x.dataset.th)}catch(e){}p()})});p()})();</script>
 <div class="tool-hero"><h1>Βρες ακίνητα. <span>Πρώτος.</span></h1><p class="sub" id="sub">Ιδιώτες και μεσίτες · κατοικίες, οικόπεδα, ξενοδοχεία · μία γραμμή ανά ακίνητο</p></div>
 <div class="wrap">
 
@@ -634,4 +652,4 @@ async function load(){
 load(); setInterval(load, 60000);
 fetch("/api/me").then(r => r.json()).then(m => { const a = document.getElementById("acct"); if (m.admin) { a.textContent = "Διαχείριση"; a.href = "/admin"; } else a.textContent = m.org + " · Λογαριασμός"; }).catch(() => {});
 </script>
-<script src="/i18n.js?v=10" defer></script></body></html>
+<script src="/i18n.js?v=11" defer></script></body></html>
