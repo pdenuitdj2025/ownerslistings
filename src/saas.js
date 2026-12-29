@@ -250,18 +250,13 @@ export function mountSaas(app, { appFile, publicDir }) {
     const j = await r.json().catch(() => ({}));
     return r.ok && String(j.success) === "true" ? "sent" : "formsubmit " + r.status + " " + String(j.message || "").slice(0, 120);
   }
-  const TURNSTILE = { site: (process.env.TURNSTILE_SITE_KEY || "").trim(), secret: (process.env.TURNSTILE_SECRET_KEY || "").trim() };
   app.post("/api/contact", async (req, res) => {
     const b = req.body || {}, name = String(b.name || "").trim().slice(0, 120), email = String(b.email || "").trim().slice(0, 200), message = String(b.message || "").trim().slice(0, 4000);
     if (b.website) return res.json({ ok: true });   // the hidden field only robots fill in
-    // bot checks: a signed form token (filled in faster than 3 s, or a stale/forged page = robot), too many links, and Cloudflare Turnstile when its keys are set
+    // bot checks: a signed form token (filled in faster than 3 s, or a stale/forged page = robot) and too many links
     const tk = readForm(b.tk), age = tk ? Date.now() - tk.t : -1;
     if (!tk || tk.f !== "contact" || age < 3000 || age > 6 * 36e5) return res.status(400).json({ ok: false, error: "bot" });
     if ((String(b.message || "").match(/https?:\/\/|www\./gi) || []).length > 2) return res.status(400).json({ ok: false, error: "bot" });
-    if (TURNSTILE.secret) {
-      const v = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: new URLSearchParams({ secret: TURNSTILE.secret, response: String(b.ts || ""), remoteip: req.ip || "" }), signal: AbortSignal.timeout(10000) }).then((r) => r.json()).catch(() => ({}));
-      if (!v.success) return res.status(400).json({ ok: false, error: "bot" });
-    }
     if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || message.length < 10) return res.status(400).json({ ok: false, error: "invalid" });
     const t = sentBy.get(req.ip) || [], recent = t.filter((x) => Date.now() - x < 36e5);
     if (recent.length >= 5) return res.status(429).json({ ok: false, error: "many" });
@@ -274,20 +269,20 @@ export function mountSaas(app, { appFile, publicDir }) {
       res.json({ ok: true });
     } catch (e) { console.error("contact", e.message); res.status(500).json({ ok: false, error: "server" }); }
   });
-  app.get("/contact", (_q, res) => res.set("Cache-Control", "no-store").send(shell("Επικοινωνία", `${TURNSTILE.site ? '<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>' : ""}<main><div class="card"><h1>Επικοινωνία</h1><p class="mut">Απαντάμε με email. Έχετε ερώτηση για τη συνδρομή σας, μια πληρωμή, τα δεδομένα σας ή το εργαλείο; Γράψτε μας εδώ.</p>
+  app.get("/contact", (_q, res) => res.set("Cache-Control", "no-store").send(shell("Επικοινωνία", `<main><div class="card"><h1>Επικοινωνία</h1><p class="mut">Απαντάμε με email. Έχετε ερώτηση για τη συνδρομή σας, μια πληρωμή, τα δεδομένα σας ή το εργαλείο; Γράψτε μας εδώ.</p>
 <form id="cf" novalidate><label for="cn">Το όνομά σας</label><input id="cn" type="text" name="name" autocomplete="name" maxlength="120" required>
 <label for="ce">Το email σας</label><input id="ce" type="email" name="email" autocomplete="email" maxlength="200" required>
 <label for="cm">Το μήνυμά σας</label><textarea id="cm" name="message" maxlength="4000" rows="6" required style="width:100%;padding:12px;font:inherit;border:1px solid #c5d2e2;border-radius:10px;background:#fff;margin-top:6px;resize:vertical"></textarea>
 <label style="position:absolute;left:-9999px" aria-hidden="true">Αφήστε αυτό το πεδίο κενό<input type="text" name="website" tabindex="-1" autocomplete="off"></label>
-<input type="hidden" name="tk" value="${signState({ f: "contact" })}">${TURNSTILE.site ? `<div class="cf-turnstile" data-sitekey="${TURNSTILE.site}" data-language="el" style="margin-top:14px"></div>` : ""}
+<input type="hidden" name="tk" value="${signState({ f: "contact" })}">
 <p id="cmsg" role="status" hidden></p><button class="btn">Αποστολή μηνύματος</button></form></div></main>
 <script>(function(){var f=document.getElementById("cf"),m=document.getElementById("cmsg"),b=f.querySelector("button");function say(k,t){m.hidden=false;m.className=k;m.textContent=t}
 f.addEventListener("submit",function(e){e.preventDefault();var n=f.elements.name.value.trim(),em=f.elements.email.value.trim(),ms=f.elements.message.value.trim();
 if(!n||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(em)||ms.length<10){say("err","Συμπληρώστε όνομα, έγκυρο email και μήνυμα τουλάχιστον 10 χαρακτήρων.");return}
 b.disabled=true;b.textContent="Αποστολή…";m.hidden=true;
-fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,email:em,message:ms,website:f.elements.website.value,tk:f.elements.tk.value,ts:(f.elements["cf-turnstile-response"]||{}).value||""})})
+fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:n,email:em,message:ms,website:f.elements.website.value,tk:f.elements.tk.value})})
 .then(function(r){return r.json().then(function(j){j.status=r.status;return j})}).then(function(j){b.disabled=false;b.textContent="Αποστολή μηνύματος";
-if(j.ok){f.reset();if(window.turnstile)turnstile.reset();say("ok","Το μήνυμά σας στάλθηκε. Θα σας απαντήσουμε με email.")}else if(window.turnstile)turnstile.reset();say("err",j.status===429?"Στείλατε πολλά μηνύματα. Δοκιμάστε ξανά αργότερα.":j.error==="invalid"?"Ελέγξτε τα πεδία και δοκιμάστε ξανά.":j.error==="bot"?"Ο έλεγχος ασφαλείας δεν πέρασε. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.":"Το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.")})
+if(j.ok){f.reset();say("ok","Το μήνυμά σας στάλθηκε. Θα σας απαντήσουμε με email.")}else say("err",j.status===429?"Στείλατε πολλά μηνύματα. Δοκιμάστε ξανά αργότερα.":j.error==="invalid"?"Ελέγξτε τα πεδία και δοκιμάστε ξανά.":j.error==="bot"?"Ο έλεγχος ασφαλείας δεν πέρασε. Ανανεώστε τη σελίδα και δοκιμάστε ξανά.":"Το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.")})
 .catch(function(){b.disabled=false;b.textContent="Αποστολή μηνύματος";say("err","Το μήνυμα δεν στάλθηκε. Δοκιμάστε ξανά σε λίγο.")})})})();</script>`)));
 
   app.get("/api/public", async (_q, res) => {
