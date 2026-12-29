@@ -134,6 +134,7 @@ async function startSession(res, userId) { await pool.query("UPDATE users SET la
 // ---- pages ----
 const shell = (title, body) => `<!doctype html><html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · ${esc(BRAND)}</title>
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1"><link rel="manifest" href="/site.webmanifest"><meta name="apple-mobile-web-app-title" content="vresakinita"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<script src="/theme.js?v=1"></script>
 <style>:root{--bg:#F3F6FA;--ink:#0C2C52;--mut:#566884;--line:#D9E2EE;--card:#fff;--blue:#0B5C9B;--sky:#3FA0DC;--soft:#E6F1FA;--err:#a3261c}
 *{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
 a{color:var(--blue)}.top{display:flex;justify-content:space-between;align-items:center;padding:18px 24px;max-width:1040px;margin:0 auto}.logo{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;font-size:1.25rem;color:var(--ink);letter-spacing:-.01em}.logo img{height:38px;width:auto}
@@ -146,7 +147,15 @@ input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(-
 .plans{display:grid;gap:14px;grid-template-columns:1fr 1fr;margin-top:14px}@media(max-width:560px){.plans{grid-template-columns:1fr}}.plan{border:1px solid var(--line);border-radius:16px;padding:20px;background:#fff}.plan.best{border:2px solid var(--blue);background:var(--soft)}.plan form{margin:0}.tag{display:inline-block;background:var(--blue);color:#fff;font-weight:800;font-size:.72rem;letter-spacing:.06em;padding:3px 9px;border-radius:99px}.big{font-size:1.8rem;font-weight:800;margin:6px 0 0}
 .box{background:var(--soft);border-radius:14px;padding:16px 18px;margin-top:10px}.rowf{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.rowf label{margin:0;flex:1;min-width:150px}.rowf .btn{width:auto;margin:0}
 ul.team{list-style:none;padding:0;margin:10px 0}ul.team li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}ul.team form{margin:0}
-code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-all;font-size:.9rem}footer{max-width:1040px;margin:0 auto;padding:24px;color:var(--mut);font-size:.85rem}footer a{color:var(--mut)}</style><script src="/i18n.js?v=12" defer></script></head>
+code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-all;font-size:.9rem}footer{max-width:1040px;margin:0 auto;padding:24px;color:var(--mut);font-size:.85rem}footer a{color:var(--mut)}
+[data-theme=light]{--bg:#F7F6F2}
+[data-theme=dark]{--bg:#0B1626;--ink:#E6EDF6;--mut:#93A3B8;--line:#22354D;--card:#122135;--blue:#7CC4F2;--soft:#16304D;--err:#ff9a90}
+[data-theme=dark] .card{box-shadow:none}[data-theme=dark] input[type=text],[data-theme=dark] input[type=email],[data-theme=dark] input[type=password],[data-theme=dark] input[type=number],[data-theme=dark] input[type=search],[data-theme=dark] textarea{background:#0B1626!important;border-color:#2C4260!important;color:var(--ink)}
+[data-theme=dark] .btn{background:#1767A8;color:#fff}[data-theme=dark] .btn.ghost{background:transparent;color:var(--ink);border-color:#3A5273}[data-theme=dark] .ok{color:#5CC792}[data-theme=dark] .plan{background:var(--card)}[data-theme=dark] .plan.best{background:var(--soft)}[data-theme=dark] .tag{background:#1767A8}
+[data-theme=dark] [style*="background:#fff"],[data-theme=dark] [style*="background: rgb(255, 255, 255)"]{background:var(--card)!important}[data-theme=dark] [style*="#eef2f7"],[data-theme=dark] [style*="rgb(238, 242, 247)"]{background:var(--soft)!important}[data-theme=dark] [style*="#e3e9f2"]{border-top-color:var(--line)!important}[data-theme=dark] [style*="color:#566884"]{color:var(--mut)!important}
+[data-theme=dark] .lead{color:#B9C6D8!important}[data-theme=dark] .ct label.rb{background:#0B1626;border-color:#2C4260}[data-theme=dark] .rb input:not(:checked){background-color:#122135}
+@media(max-width:480px){.top{padding:14px;gap:8px}.logo{font-size:1.1rem;gap:7px}.logo img{height:32px}.top>.vk-theme,.top>.vk-lang{margin-left:0}.top>.vk-theme button{width:26px}.top>.vk-lang button{padding:6px 7px}}@media(max-width:400px){.logo{font-size:0;gap:0}.logo img{height:36px}}
+</style><script src="/i18n.js?v=12" defer></script></head>
 <body><div class="top"><a class="logo" href="/"><img src="/logo.png" alt="">${esc(BRAND)}</a><a href="/" class="mut">Αρχική</a></div>${body}
 <footer>© ${new Date().getFullYear()} Touslemonde LLC · <a href="/terms">Όροι</a> · <a href="/privacy">Απόρρητο</a> · <a href="/contact">Επικοινωνία</a></footer></body></html>`;
 
@@ -233,6 +242,7 @@ export function mountSaas(app, { appFile, publicDir }) {
   app.get("/", page("landing.html"));
   app.get("/terms", page("terms.html"));
   app.get("/privacy", page("privacy.html"));
+  app.get("/theme.js", (_q, res) => res.sendFile("theme.js", { root: publicDir, maxAge: "5m" }));
   app.get("/i18n.js", (_q, res) => res.sendFile("i18n.js", { root: publicDir, maxAge: "5m" }));
   for (const f of ["logo.png", "logo-white.png", "favicon.png", "icon-google.png", "icon-apple.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "site.webmanifest"]) app.get("/" + f, (_q, res) => res.sendFile(f, { root: publicDir, maxAge: "7d" }));
   // ---- contact form: every message is kept, then forwarded to the owner's inbox ----

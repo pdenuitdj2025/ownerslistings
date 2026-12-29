@@ -4,6 +4,7 @@
 <meta name="description" content="Το εργαλείο για μεσιτικά γραφεία: ιδιώτες και μεσίτες, κατοικίες, οικόπεδα και ξενοδοχεία από όλη την Ελλάδα σε μία καθαρή λίστα που ενημερώνεται τρεις φορές την ημέρα.">
 <meta name="theme-color" content="#0E2C52"><link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1"><link rel="manifest" href="/site.webmanifest"><meta name="apple-mobile-web-app-title" content="vresakinita">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<script src="/theme.js?v=1"></script>
 <style>
 :root{--bg:#F5F7FA;--surface:#fff;--ink:#12305A;--ink-2:#3B4F6B;--muted:#64748B;--line:rgba(18,48,90,.10);--line-2:rgba(18,48,90,.17);
 --blue:#0A5A9A;--blue-2:#1672BD;--sky:#7CC4F2;--sky-soft:#E3F1FB;--navy:#0E2C52;--r-lg:24px;--r-md:16px;--r-sm:12px;
@@ -135,6 +136,17 @@ details p{color:var(--ink-2);margin:0;padding:0 0 20px;max-width:68ch}
 .footer .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
 .footer .links{display:flex;flex-wrap:wrap;gap:8px 22px;font-weight:600;color:var(--ink-2)}.footer .links a:hover{color:var(--ink);text-decoration:underline}
 .footer p{max-width:86ch;margin:6px 0}
+
+/* ---- themes: off-white by default, blue-black when "dark" is chosen (theme.js) ---- */
+[data-theme=light]{--bg:#F7F6F2}[data-theme=light] .nav.scrolled{background:rgba(247,246,242,.86)}
+[data-theme=dark]{--bg:#0B1626;--surface:#122135;--ink:#E6EDF6;--ink-2:#B9C6D8;--muted:#93A3B8;--line:rgba(255,255,255,.1);--line-2:rgba(255,255,255,.2);--blue:#7CC4F2;--blue-2:#5FB2EA;--sky-soft:#16304D;--shadow-sm:none;--shadow-lg:0 24px 60px -12px rgba(0,0,0,.6)}
+[data-theme=dark] .nav.scrolled{background:rgba(11,22,38,.86)}[data-theme=dark] .brand{color:var(--ink)}
+[data-theme=dark] .cta-primary,[data-theme=dark] .tog button[aria-pressed=true]{color:#12305A}
+[data-theme=dark] .cta-dark,[data-theme=dark] .seg button[aria-pressed=true],[data-theme=dark] .steps li::before{background:#1767A8}[data-theme=dark] .cta-dark:hover{background:#1C74BC}
+[data-theme=dark] .demo-bar{background:#16283F}[data-theme=dark] .demo-bar i{background:#33485F}[data-theme=dark] .seg{background:#0B1626}
+[data-theme=dark] .chips button{background:transparent}[data-theme=dark] .chips button[aria-pressed=true]{background:var(--sky-soft)}[data-theme=dark] .new{background:#133325;color:#5CC792}
+[data-theme=dark] .band{background:#0F1C2F}[data-theme=dark] .steps li{background:var(--surface)}[data-theme=dark] .plan,[data-theme=dark] .final .box{background:var(--surface)}
+@media(max-width:560px){.nav{padding:0}.nav .container{padding:0 14px;gap:8px;height:64px}.brand{font-size:18px;gap:7px}.brand img{height:32px;width:auto}.nav-link{padding:7px 12px;font-size:14px;margin-left:auto}.nav .vk-theme,.nav .vk-lang{margin-left:0}.nav .vk-theme button{width:24px}.nav .vk-lang button{padding:6px 7px}}@media(max-width:440px){.nav .brand{font-size:0;gap:0}.nav .brand img{height:36px}}
 </style></head>
 <body>
 
