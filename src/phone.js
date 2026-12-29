@@ -3,6 +3,8 @@
 import { pool, kvGet, kvSet } from "./db.js";
 import { extractDetails } from "./details.js";
 import { dismissConsent } from "./scrapers/xe.js";
+import { saveGallery } from "./photos.js";
+export const TO_READ = `((details_checked IS NULL AND (seller='owner' OR first_seen > now() - interval '3 days')) OR (seller='owner' AND category='home' AND gallery_at IS NULL AND source IN ('xe','spitogatos','spiti24')))`;   // details still unread, or an owner home whose photos are not saved yet
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const GR = /(?:\+?30[\s.-]?)?(69\d[\s.-]?\d{3}[\s.-]?\d{4}|2\d{2,3}[\s.-]?\d{3}[\s.-]?\d{3,4})/;
 
@@ -60,16 +62,15 @@ export async function phoneSite(page, key, { limit = 60, maxMs = 0 } = {}) {
   if (pausedTill && Date.parse(pausedTill) > Date.now()) { console.log(`[details ${key}] paused after a block until ${pausedTill}`); return { checked: 0, found: 0, paused: true }; }
   const pause = async (why) => { const till = new Date(Date.now() + 3 * 36e5).toISOString(); await kvSet("detailsPause:" + key, till); console.log(`[details ${key}] ${why}: pausing this site's detail reading for 3 hours`); };
   const { rows } = await pool.query(
-    `SELECT id, url, phone FROM listings WHERE source=$1 AND gone_at IS NULL AND img IS NOT FALSE AND details_checked IS NULL
-      AND (seller='owner' OR first_seen > now() - interval '3 days')   -- agency ads: only freshly found ones (Spiti24 resurfaces old stock as 'last updated')
-      ORDER BY (seller='owner' AND category='home') DESC, first_seen DESC LIMIT $2`, [key, limit]);
+    `SELECT id, url, phone FROM listings WHERE source=$1 AND gone_at IS NULL AND img IS NOT FALSE AND ${TO_READ}   -- agency ads: only freshly found ones (Spiti24 resurfaces old stock as 'last updated')
+      ORDER BY (details_checked IS NULL) DESC, (seller='owner' AND category='home') DESC, first_seen DESC LIMIT $2`, [key, limit]);
   let found = 0, checked = 0, misses = 0, blocks = 0;
   for (const r of rows) {
     if (maxMs && Date.now() - t0 > maxMs) break;   // long backfills are done in slices so the scheduled runs are never blocked for long
     try {
       const resp = await page.goto(r.url, { waitUntil: "domcontentloaded", timeout: 30000 });
       const st = resp ? resp.status() : 0;
-      if (st === 404 || st === 410) { checked++; await pool.query("UPDATE listings SET phone_checked=now(), details_checked=now() WHERE id=$1", [r.id]); continue; }   // the ad is gone
+      if (st === 404 || st === 410) { checked++; await pool.query("UPDATE listings SET phone_checked=now(), details_checked=now(), gallery_at=now() WHERE id=$1", [r.id]); continue; }   // the ad is gone
       if (st === 403 || st === 429) { await pause(`blocked (${st})`); break; }   // the site is refusing us: stop at once and leave it alone for a while
       if (st !== 200) { if (++blocks >= 5) { await pause(`answered ${st} five times`); break; } await sleep(8000); continue; }   // blocked or temporary error: leave the ad unread so it is tried again
       await page.waitForTimeout(1500);
@@ -77,6 +78,7 @@ export async function phoneSite(page, key, { limit = 60, maxMs = 0 } = {}) {
       blocks = 0;
       if (key === "xe") await dismissConsent(page).catch(() => {});
       const det = await extractDetails(page, key).catch(() => null);
+      await saveGallery(page, key, r.id).catch(() => {});
       const fact = (k) => +((det?.facts || []).find((f) => f[0] === k) || [])[1] || null;
       const beds = fact("Υπνοδωμάτια");
       await pool.query("UPDATE listings SET details=COALESCE($2::jsonb, details), details_checked=now(), beds=COALESCE(beds,$3) WHERE id=$1", [r.id, det ? JSON.stringify(det) : null, beds && beds <= 100 ? beds : null]);

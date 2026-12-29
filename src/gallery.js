@@ -3,10 +3,10 @@ import { chromium } from "playwright";
 import { pool } from "./db.js";
 import { loadState } from "./auth.js";
 import { dismissConsent } from "./scrapers/xe.js";
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
-const LOGIN = { xe: true, spitogatos: true };
+export const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+export const LOGIN = { xe: true, spitogatos: true };
 
-const pageGallery = {
+export const pageGallery = {
   ktimato: () => {
     for (const sc of document.querySelectorAll('script[type="application/ld+json"]')) {
       try { const j = JSON.parse(sc.textContent); if (j && j.image) return (Array.isArray(j.image) ? j.image : [j.image]).map((u) => String(u).replace(/\?.*$/, "")); } catch {}

@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { makeZip } from "./zip.js";
 import { collectGalleries } from "./gallery.js";
+import { photosOf, PHOTO_OK } from "./photos.js";
+import { TO_READ } from "./phone.js";
 import { init, fixXe1, fixXe2, fixPrice1, fixPrice2, fixHotel1, pool, kvGet, kvSet, toApi } from "./db.js";
 import { mergeAds } from "./merge.js";
 import { runAll, runSweep, isRunning, runAge, debugPage } from "./runner.js";
@@ -23,8 +25,13 @@ const scrub = (v) => typeof v === "string" ? scrubText(v) : Array.isArray(v) ? v
 app.get("/api/listings", async (req, res) => {
   const seller = ["owner", "agency"].includes(req.query.seller) ? req.query.seller : null, cat = ["home", "land", "hotel"].includes(req.query.category) ? req.query.category : null;
   // each office sees its own statuses and notes
-  const { rows } = await pool.query("SELECT l.*, COALESCE(m.status, 'new') AS status, COALESCE(m.note, '') AS note FROM listings l LEFT JOIN org_marks m ON m.listing_id = l.id AND m.org_id = $3 WHERE l.img IS NOT FALSE AND NOT EXISTS (SELECT 1 FROM blocked b WHERE b.key = l.url OR b.key = l.phone) AND ($1::text IS NULL OR l.seller=$1) AND ($2::text IS NULL OR l.category=$2) ORDER BY l.first_seen DESC LIMIT 8000", [seller, cat, req.who.orgId]);
+  const { rows } = await pool.query("SELECT l.id, l.category, l.currency, l.seller, l.source, l.url, l.type, l.sqm, l.price, l.floor, l.beds, l.year, l.location, l.multi, l.posted, l.prev_price, l.phone, l.details, l.photo, l.gone_at, l.first_seen, l.also_on, CASE WHEN jsonb_typeof(l.gallery)='array' THEN jsonb_array_length(l.gallery) END AS pics, COALESCE(m.status, 'new') AS status, COALESCE(m.note, '') AS note FROM listings l LEFT JOIN org_marks m ON m.listing_id = l.id AND m.org_id = $3 WHERE l.img IS NOT FALSE AND NOT EXISTS (SELECT 1 FROM blocked b WHERE b.key = l.url OR b.key = l.phone) AND ($1::text IS NULL OR l.seller=$1) AND ($2::text IS NULL OR l.category=$2) ORDER BY l.first_seen DESC LIMIT 8000", [seller, cat, req.who.orgId]);
   res.json(rows.map(toApi).map((x) => (req.who.admin ? x : { ...x, phone: undefined, details: scrub(x.details) })));   // subscribers get the link to the original ad, never a phone number
+});
+// every photo of one ad, for the arrows on the cards
+app.get("/api/listings/:id/photos", async (req, res) => {
+  try { const r = await photosOf(String(req.params.id)); r ? res.json(r) : res.status(404).json({ photos: [], done: true }); }
+  catch (e) { console.error("photos", e.message); res.status(500).json({ photos: [], done: false }); }
 });
 app.get("/api/counts", async (_q, res) => {
   const { rows } = await pool.query("SELECT seller, category, count(*)::int AS n FROM listings WHERE img IS NOT FALSE AND gone_at IS NULL GROUP BY 1,2");
@@ -52,7 +59,6 @@ app.post("/api/run", async (_q, res) => {
 });
 
 // ZIP for presentations: listing text/CSV + the owners' photos in the best size the sites offer
-const PHOTO_OK = /^https:\/\/([a-z0-9-]+\.)*(spitogatos\.gr|xe\.gr|b-cdn\.net|greekexclusiveproperties\.com|realting\.com)\//i;
 const bigPhoto = (u) => /spitogatos\.gr\//.test(u) ? u.replace(/_\d+x\d+\.jpg.*$/, "_1600x1200.jpg") : /blob\.cdn\.xe\.gr\//.test(u) ? u.replace(/\?.*$/, "") : u;
 async function getImg(u) { try { const r = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) }); if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "")) return null; const b = Buffer.from(await r.arrayBuffer()); return b.length > 2000 ? b : null; } catch { return null; } }
 const exportJobs = new Map();   // id -> {state, done, total, zip, photos, error, at}
@@ -151,7 +157,7 @@ setInterval(async () => {
     { const due = dueSlot(); if (due && (await kvGet("lastScheduledSlot")) !== due) return; }   // a scheduled run is waiting: let it go first
     const last = await kvGet("lastPhonePass");
     if (last && Date.now() - Date.parse(last) < 10 * 60 * 1000) return;
-    const { rows } = await pool.query(`SELECT count(*)::int AS n FROM listings WHERE gone_at IS NULL AND img IS NOT FALSE AND details_checked IS NULL AND (seller='owner' OR first_seen > now() - interval '3 days')`);
+    const { rows } = await pool.query(`SELECT count(*)::int AS n FROM listings WHERE gone_at IS NULL AND img IS NOT FALSE AND ${TO_READ}`);
     if (!rows[0].n) {   // nothing left to read: if a full scan is waiting, run it now (dead ads + ads without a photo)
       if (await kvGet("scanPending")) {
         await kvSet("lastPhonePass", new Date().toISOString());

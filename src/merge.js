@@ -22,7 +22,7 @@ const sameHome = (x, y) => x.category === "hotel" && y.category === "hotel" ? !!
   Math.abs(x.price - y.price) <= 0.01 * Math.max(x.price, y.price) && locAgree(x.location, y.location);
 
 export async function mergeAds(ads) {
-  const { rows } = await pool.query("SELECT * FROM listings");
+  const { rows } = await pool.query("SELECT id, source, url, type, sqm, price, currency, floor, beds, year, location, category, seller, photo, img, gone_at, also_on, first_seen FROM listings");
   const existing = rows.map((r) => ({ ...r, firstSeen: r.first_seen, alsoOn: r.also_on || [] }));
   const ids = new Set(existing.map((r) => r.id));
   const urls = new Set(existing.flatMap((r) => [r.url, ...r.alsoOn.map((a) => a.url)]));

@@ -58,6 +58,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{ou
 .pw{position:relative;min-width:0}
 .pick{position:absolute;left:8px;top:8px;z-index:3;display:flex;gap:6px;align-items:center;background:#000b;color:#fff;font-size:.8rem;padding:4px 9px;border-radius:6px;cursor:pointer;text-transform:none;letter-spacing:0}
 .pick input{width:auto;margin:0;accent-color:var(--accent)}
+.nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:999px;background:rgba(255,255,255,.92);color:#12305A;box-shadow:0 2px 10px rgba(0,0,0,.28);cursor:pointer;padding:0}
+.nav:hover{background:#fff}.nav:focus-visible{outline:3px solid #3FA0DC}.nav.prev{left:10px}.nav.next{right:10px}.nav[hidden]{display:none}
+.nav.busy svg{display:none}.nav.busy::after{content:"";width:16px;height:16px;border-radius:50%;border:2.5px solid #12305A;border-right-color:transparent;animation:vkspin .7s linear infinite}@keyframes vkspin{to{transform:rotate(360deg)}}
+.pcount{position:absolute;right:8px;bottom:8px;z-index:2;background:#000a;color:#fff;font-size:.8rem;padding:2px 8px;border-radius:5px;pointer-events:none}.pcount[hidden]{display:none}
 .row.picked{outline:2px solid var(--accent);outline-offset:-1px}
 .exp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .exp .go{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
@@ -403,7 +407,7 @@ function rowEl(x){
       <div class="meta"></div>
       <div class="det"></div>
     </div>
-    <div class="pw">${img}<label class="pick"><input type="checkbox" class="pk" ${picked.has(x.id) ? "checked" : ""}> Για εξαγωγή</label></div>
+    <div class="pw">${img}${x.photo && HAS_PICS.has(x.source) && x.pics !== 1 ? `<button type="button" class="nav prev" title="Προηγούμενη φωτογραφία" aria-label="Προηγούμενη φωτογραφία" hidden>${ARW("M15 5l-7 7 7 7")}</button><button type="button" class="nav next" title="Επόμενη φωτογραφία" aria-label="Επόμενη φωτογραφία">${ARW("M9 5l7 7-7 7")}</button><span class="pcount" hidden></span>` : ""}<label class="pick"><input type="checkbox" class="pk" ${picked.has(x.id) ? "checked" : ""}> Για εξαγωγή</label></div>
     <div class="side">
       <div><div class="price">${fmt(x.price)} ${cur(x)}</div>${x.prevPrice ? `<div class="ppm" style="color:#2f7d4f;font-weight:600">↓ από ${fmt(x.prevPrice)} ${cur(x)}</div>` : ""}${ppm ? `<div class="ppm">${fmt(ppm)} ${cur(x)}/τ.μ.</div>` : ""}</div>
       <div class="status">
@@ -440,6 +444,7 @@ function rowEl(x){
     (dt.facts || []).filter(a => Array.isArray(a) && !MAIN.includes(a[0])).slice(0, 12).forEach(([k, v]) => tile(k, String(v), String(v).length > 20));   // the rest of the ad's own characteristics
     if ((dt.extras || []).length) tile("Χαρακτηριστικά", dt.extras.slice(0, 20).join(" · "), "full");
   }
+  setupPics(d, x);
   const ag = d.querySelector(".agent");
   const line = (k, v, cls) => { const e = document.createElement("div"); e.className = "ag" + (cls ? " " + cls : ""); const a = document.createElement("span"); a.textContent = k; const b = document.createElement("b"); b.textContent = v; e.append(a, b); ag.appendChild(e); };
   const med = medians()[areaOf(x)];
@@ -455,6 +460,40 @@ function rowEl(x){
   }));
   if (!canWrite) d.querySelectorAll(".st").forEach(b => b.disabled = true);
   return d;
+}
+
+// ---- all photos of an ad, on the card: arrows, or a swipe on a phone. The first press asks the server for them; after that they are kept.
+const HAS_PICS = new Set(["xe", "spitogatos", "spiti24", "ktimato", "gep"]);
+const ARW = p => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${p}"/></svg>`;
+const smallPic = u => /spitogatos\.gr\//.test(u) ? u.replace(/_1600x1200\.jpg/, "_900x675.jpg") : /blob\.cdn\.xe\.gr\//.test(u) && !u.includes("?") ? u + "?width=960&height=720&format=jpg" : u;
+function setupPics(d, x){
+  const pw = d.querySelector(".pw"), next = pw.querySelector(".next"); if (!next) return;
+  const prev = pw.querySelector(".prev"), cnt = pw.querySelector(".pcount"), im = pw.querySelector("img");
+  const paint = () => { const n = x.allPics ? x.allPics.length : x.pics; const i = x.picAt || 0; cnt.hidden = !(n > 1); cnt.textContent = (i + 1) + " / " + n; prev.hidden = !(x.allPics && n > 1); next.hidden = !!(x.allPics && n < 2); };
+  const show = i => { const n = x.allPics.length; x.picAt = (i + n) % n; const u = x.allPics[x.picAt];
+    im.onerror = () => { if (im.src !== u) { im.src = u; return; } im.onerror = null; if (x.allPics.length > 1) { x.allPics.splice(x.picAt, 1); show(Math.min(x.picAt, x.allPics.length - 1)); } };   // a photo that no longer exists is skipped
+    im.src = smallPic(u); paint();
+    const p = new Image(); p.referrerPolicy = "no-referrer"; p.src = smallPic(x.allPics[(x.picAt + 1) % n]); };   // have the next one ready
+  const go = async step => {
+    if (!x.allPics) {
+      if (next.classList.contains("busy")) return;
+      next.classList.add("busy");
+      try {
+        const r = await (await fetch("/api/listings/" + encodeURIComponent(x.id) + "/photos")).json();
+        if (!r.done) { toast("Οι φωτογραφίες δεν φορτώνουν αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο."); return; }
+        x.allPics = r.photos.length ? r.photos : [x.photo];
+        if (x.allPics.length < 2) { toast("Η αγγελία έχει μόνο αυτή τη φωτογραφία."); paint(); return; }
+      } catch (e) { toast("Οι φωτογραφίες δεν φορτώνουν αυτή τη στιγμή. Δοκίμασε ξανά σε λίγο."); return; }
+      finally { next.classList.remove("busy"); }
+    }
+    if (x.allPics.length > 1) show((x.picAt || 0) + step);
+  };
+  next.addEventListener("click", () => go(1)); prev.addEventListener("click", () => go(-1));
+  let sx = null, sy = 0, swiped = false; const a = pw.querySelector("a.thumb");
+  a.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiped = false; }, { passive: true });
+  a.addEventListener("touchend", e => { if (sx == null) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; go(dx < 0 ? 1 : -1); } });
+  a.addEventListener("click", e => { if (swiped) { e.preventDefault(); swiped = false; } });
+  if (x.allPics && x.picAt) show(x.picAt); else paint();
 }
 
 async function save(id, patch, msg){
@@ -652,4 +691,4 @@ async function load(){
 load(); setInterval(load, 60000);
 fetch("/api/me").then(r => r.json()).then(m => { const a = document.getElementById("acct"); if (m.admin) { a.textContent = "Διαχείριση"; a.href = "/admin"; } else a.textContent = m.org + " · Λογαριασμός"; }).catch(() => {});
 </script>
-<script src="/i18n.js?v=11" defer></script></body></html>
+<script src="/i18n.js?v=12" defer></script></body></html>
