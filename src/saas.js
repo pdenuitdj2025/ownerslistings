@@ -157,7 +157,7 @@ code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-a
 @media(max-width:480px){.top{padding:14px;gap:8px}.logo{font-size:1.1rem;gap:7px}.logo img{height:32px}.top>.vk-theme,.top>.vk-lang{margin-left:0}.top>.vk-theme button{width:26px}.top>.vk-lang button{padding:6px 7px}}@media(max-width:400px){.logo{font-size:0;gap:0}.logo img{height:36px}}
 </style><script src="/i18n.js?v=12" defer></script></head>
 <body><div class="top"><a class="logo" href="/"><img src="/logo.png" alt="">${esc(BRAND)}</a><a href="/" class="mut">Αρχική</a></div>${body}
-<footer>© ${new Date().getFullYear()} Touslemonde LLC · <a href="/terms">Όροι</a> · <a href="/privacy">Απόρρητο</a> · <a href="/contact">Επικοινωνία</a></footer></body></html>`;
+<footer>© ${new Date().getFullYear()} · <a href="/terms">Όροι</a> · <a href="/privacy">Απόρρητο</a> · <a href="/contact">Επικοινωνία</a></footer></body></html>`;
 
 const NOTE_OFF = "Η σύνδεση ενεργοποιείται σύντομα.";
 const GBTN = `<img src="/icon-google.png?v=1" alt=""><span>Συνέχεια με Google</span>`;
