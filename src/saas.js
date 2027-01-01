@@ -155,7 +155,7 @@ code{background:var(--soft);padding:4px 8px;border-radius:8px;word-break:break-a
 [data-theme=dark] [style*="background:#fff"],[data-theme=dark] [style*="background: rgb(255, 255, 255)"]{background:var(--card)!important}[data-theme=dark] [style*="#eef2f7"],[data-theme=dark] [style*="rgb(238, 242, 247)"]{background:var(--soft)!important}[data-theme=dark] [style*="#e3e9f2"]{border-top-color:var(--line)!important}[data-theme=dark] [style*="color:#566884"]{color:var(--mut)!important}
 [data-theme=dark] .lead{color:#B9C6D8!important}[data-theme=dark] .ct label.rb{background:#0B1626;border-color:#2C4260}[data-theme=dark] .rb input:not(:checked){background-color:#122135}
 @media(max-width:480px){.top{padding:14px;gap:8px}.logo{font-size:1.1rem;gap:7px}.logo img{height:32px}.top>.vk-theme,.top>.vk-lang{margin-left:0}.top>.vk-theme button{width:26px}.top>.vk-lang button{padding:6px 7px}}@media(max-width:400px){.logo{font-size:0;gap:0}.logo img{height:36px}}
-</style><script src="/i18n.js?v=12" defer></script></head>
+</style><script src="/i18n.js?v=13" defer></script></head>
 <body><div class="top"><a class="logo" href="/"><img src="/logo.png" alt="">${esc(BRAND)}</a><a href="/" class="mut">Αρχική</a></div>${body}
 <footer>© ${new Date().getFullYear()} · <a href="/terms">Όροι</a> · <a href="/privacy">Απόρρητο</a> · <a href="/contact">Επικοινωνία</a></footer></body></html>`;
 

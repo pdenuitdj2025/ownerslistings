@@ -200,6 +200,13 @@ input,select{border-radius:10px;padding:9px 11px;background:var(--bg)}
 [data-theme="light"] .topbar .vk-lang{background:#ECEAE3;color:var(--fg)}[data-theme="light"] .topbar .vk-lang button[aria-pressed=true]{background:#12305A;color:#fff}
 [data-theme="light"] .tool-hero{background:#F7F6F2;color:var(--fg)}[data-theme="light"] .tool-hero h1{color:var(--fg)}[data-theme="light"] .tool-hero h1 span{color:var(--accent)}[data-theme="light"] .tool-hero .sub{color:var(--muted)}
 .brandmark .lg-l{display:none}[data-theme="light"] .brandmark .lg-l{display:block}[data-theme="light"] .brandmark .lg-d{display:none}
+button.count{font-family:inherit;cursor:pointer;transition:background .15s,border-color .15s}button.count:focus-visible{outline:3px solid #3FA0DC;outline-offset:2px}
+.topbar button.count:hover{background:rgba(255,255,255,.2)}[data-theme="light"] .topbar button.count:hover{background:var(--accent-soft)}
+.topbar button.count[aria-pressed="true"]{background:#fff;color:#12305A}.topbar button.count[aria-pressed="true"] b{color:#12305A}
+[data-theme="light"] .topbar button.count[aria-pressed="true"]{background:#12305A;border-color:#12305A;color:#fff}[data-theme="light"] .topbar button.count[aria-pressed="true"] b{color:#fff}
+.quickbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin:4px 0 12px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.quickbar[hidden]{display:none}
+.quickbar b{font-weight:800}.quickbar span{font-weight:800;color:var(--accent)}.quickbar small{color:var(--muted);font-size:.85rem}
+.quickbar button{margin-left:auto;font:inherit;font-size:.88rem;font-weight:700;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer}.quickbar button:hover{background:var(--accent-soft)}
 .vk-theme{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;flex:none;margin-left:8px}
 .vk-theme button{all:unset;cursor:pointer;display:grid;place-items:center;width:32px;height:26px;border-radius:999px;opacity:.7}.vk-theme button:focus-visible{outline:2px solid #3FA0DC;outline-offset:1px}
 .vk-theme button[aria-pressed=true]{background:#fff;color:#0E2C52;opacity:1}
@@ -275,6 +282,7 @@ input,select{border-radius:10px;padding:9px 11px;background:var(--bg)}
       <button type="button" class="go" id="expZip" title="ZIP με κείμενο και φωτογραφίες υψηλής ανάλυσης, για παρουσίαση">Λήψη ZIP (με φωτογραφίες)</button><button type="button" id="expCsv">CSV</button></span>
   </div>
 
+  <div class="quickbar" id="quickBar" hidden><b id="quickName"></b><span id="quickN"></span><small>όλες, χωρίς τα φίλτρα σου</small><button type="button" id="quickOff">Πίσω στα φίλτρα μου</button></div>
   <div class="list" id="list">
     <div class="empty" id="empty">Φόρτωση αγγελιών… Οι νέες αγγελίες ιδιωτών εμφανίζονται εδώ μετά από κάθε έλεγχο.</div>
   </div>
@@ -313,7 +321,18 @@ function savePrefs(){ try{ localStorage.setItem("owner-listings-filters", JSON.s
 
 function toast(msg){ els.toast.textContent = msg; els.toast.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(()=>els.toast.hidden = true, 2200); }
 
-function setTab(t, quiet){ tab = t; document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tab === t))); shown = PAGE; if(!quiet){ savePrefs(); render(); } }
+// The counters in the top bar open the ads they count. They ignore the filters (so the number always matches the list) without clearing them.
+let quick = null;
+const QUICK = {
+  fresh: { label: "Νέες σήμερα", chip: "νέες σήμερα", is: x => (x.status || "new") === "new" && isFresh(x), none: "Δεν υπάρχουν νέες αγγελίες σήμερα σε αυτή την κατηγορία." },
+  new: { label: "Προς έλεγχο", chip: "προς έλεγχο", is: x => (x.status || "new") === "new", none: "Δεν υπάρχουν αγγελίες προς έλεγχο σε αυτή την κατηγορία." },
+  contacted: { label: "Επικοινωνήσαμε", chip: "επικοινωνήσαμε", is: x => x.status === "contacted", none: "Δεν έχεις σημειώσει ακόμα «Επικοινωνήσαμε» σε καμία αγγελία αυτής της κατηγορίας." } };
+function setQuick(q){
+  quick = q; shown = PAGE; markTabs(); render();
+  if (q) { const y = $("#quickBar").getBoundingClientRect().top + scrollY - document.querySelector(".topbar").offsetHeight - 12; scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); }
+}
+function markTabs(){ document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", String(!quick && b.dataset.tab === tab))); }
+function setTab(t, quiet){ tab = t; quick = null; markTabs(); shown = PAGE; if(!quiet){ savePrefs(); render(); } }
 
 function fillSelect(sel, values, keepFirst){
   const cur = sel.value; const first = sel.options[0].outerHTML;
@@ -330,6 +349,7 @@ function floorsOf(f){ const out = []; for (const t of String(f||"").split(",")) 
   return out; }
 
 function filtered(){
+  if (quick) return rows.filter(x => inMode(x) && !x.multi && QUICK[quick].is(x)).sort((a,b)=> (b.firstSeen||"").localeCompare(a.firstSeen||""));   // a counter was pressed: exactly the ads it counts
   const qs = els.q.value.split(/[,;\n]/).map(t => norm(t.trim())).filter(Boolean), type = els.type.value;
   const pmin = +els.pmin.value || 0, pmax = +els.pmax.value || Infinity;
   const smin = +els.smin.value || 0, smax = +els.smax.value || Infinity;
@@ -377,14 +397,17 @@ addEventListener("resize", () => { clearTimeout(fitAll.t); fitAll.t = setTimeout
 function render(){
   const all = rows.filter(x => inMode(x) && !x.multi);
   updateMode();
-  const c = s => all.filter(x => (x.status||"new") === s).length;
-  const fresh = all.filter(x => (x.status||"new")==="new" && isFresh(x)).length;
-  els.counts.innerHTML = `<span class="count"><b>${fresh}</b>νέες σήμερα</span><span class="count"><b>${c("new")}</b>προς έλεγχο</span><span class="count"><b>${c("contacted")}</b>επικοινωνήσαμε</span>`;
+  const n = {}; for (const k in QUICK) n[k] = all.filter(QUICK[k].is).length;
+  const had = document.activeElement?.dataset?.quick;
+  els.counts.innerHTML = Object.keys(QUICK).map(k => `<button type="button" class="count" data-quick="${k}" aria-pressed="${quick === k}"><b>${n[k]}</b>${QUICK[k].chip}</button>`).join("");
+  if (had) els.counts.querySelector(`[data-quick="${had}"]`)?.focus({ preventScroll: true });
+  $("#quickBar").hidden = !quick;
+  if (quick) { $("#quickName").textContent = QUICK[quick].label; $("#quickN").textContent = n[quick]; }
   const r = filtered();
   els.list.querySelectorAll(".row").forEach(n => n.remove());
   if (!rows.length) { els.empty.hidden = false; els.more.hidden = true; return; }
   els.empty.hidden = r.length > 0;
-  if (!r.length) els.empty.textContent = rows.some(inMode) ? "Καμία αγγελία δεν ταιριάζει με αυτά τα φίλτρα. Δοκίμασε να καθαρίσεις την περιοχή ή την τιμή." : "Δεν υπάρχουν ακόμα αγγελίες σε αυτή την κατηγορία. Η σάρωση νέων κατηγοριών προστίθεται σταδιακά.";
+  if (!r.length) els.empty.textContent = quick ? QUICK[quick].none : rows.some(inMode) ? "Καμία αγγελία δεν ταιριάζει με αυτά τα φίλτρα. Δοκίμασε να καθαρίσεις την περιοχή ή την τιμή." : "Δεν υπάρχουν ακόμα αγγελίες σε αυτή την κατηγορία. Η σάρωση νέων κατηγοριών προστίθεται σταδιακά.";
   const frag = document.createDocumentFragment();
   for (const x of r.slice(0, shown)) frag.appendChild(rowEl(x));
   els.list.appendChild(frag);
@@ -511,7 +534,7 @@ function fillMuni(list){
   const box = $("#muniList"); const cnt = {}; rows.forEach(r => { const m = muniOf(r.location); if (m) cnt[m] = (cnt[m] || 0) + 1; });
   box.innerHTML = "";
   list.forEach(m => { const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.checked = muniSel.has(m);
-    c.addEventListener("change", () => { c.checked ? muniSel.add(m) : muniSel.delete(m); muniLabel(); shown = PAGE; savePrefs(); render(); });
+    c.addEventListener("change", () => { c.checked ? muniSel.add(m) : muniSel.delete(m); muniLabel(); quick = null; markTabs(); shown = PAGE; savePrefs(); render(); });
     l.append(c, document.createTextNode(` ${m} (${cnt[m] || 0})`)); box.appendChild(l); });
   muniLabel();
 }
@@ -541,12 +564,12 @@ function floorLabel(){ const n = floorSel.size; $("#floorBtn").textContent = !n 
 function setupFloors(){
   const box = $("#floorList"), pop = $("#floorPop");
   FLOORS.forEach(([v, t]) => { const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.checked = floorSel.has(v);
-    c.addEventListener("change", () => { c.checked ? floorSel.add(v) : floorSel.delete(v); floorLabel(); shown = PAGE; savePrefs(); render(); });
+    c.addEventListener("change", () => { c.checked ? floorSel.add(v) : floorSel.delete(v); floorLabel(); quick = null; markTabs(); shown = PAGE; savePrefs(); render(); });
     l.append(c, document.createTextNode(" " + t)); box.appendChild(l); });
   floorLabel();
   $("#floorBtn").addEventListener("click", () => { pop.hidden = !pop.hidden; });
   $("#floorClose").addEventListener("click", () => { pop.hidden = true; });
-  $("#floorClear").addEventListener("click", () => { floorSel.clear(); pop.querySelectorAll("input").forEach(c => c.checked = false); floorLabel(); shown = PAGE; savePrefs(); render(); });
+  $("#floorClear").addEventListener("click", () => { floorSel.clear(); pop.querySelectorAll("input").forEach(c => c.checked = false); floorLabel(); quick = null; markTabs(); shown = PAGE; savePrefs(); render(); });
   document.addEventListener("click", e => { if (!pop.hidden && !$("#floorBox").contains(e.target)) pop.hidden = true; });
 }
 
@@ -565,12 +588,12 @@ function bedLabel(){ $("#bedBtn").textContent = !bedSel.size ? "Όλα" : BEDS.f
 function setupBeds(){
   const box = $("#bedList"), pop = $("#bedPop");
   BEDS.forEach(([v, t]) => { const l = document.createElement("label"); const c = document.createElement("input"); c.type = "checkbox"; c.checked = bedSel.has(v);
-    c.addEventListener("change", () => { c.checked ? bedSel.add(v) : bedSel.delete(v); bedLabel(); shown = PAGE; savePrefs(); render(); });
+    c.addEventListener("change", () => { c.checked ? bedSel.add(v) : bedSel.delete(v); bedLabel(); quick = null; markTabs(); shown = PAGE; savePrefs(); render(); });
     l.append(c, document.createTextNode(" " + (!v ? t : v === 1 ? "1 υπνοδωμάτιο" : t + " υπνοδωμάτια"))); box.appendChild(l); });
   bedLabel();
   $("#bedBtn").addEventListener("click", () => { pop.hidden = !pop.hidden; });
   $("#bedClose").addEventListener("click", () => { pop.hidden = true; });
-  $("#bedClear").addEventListener("click", () => { bedSel.clear(); pop.querySelectorAll("input").forEach(c => c.checked = false); bedLabel(); shown = PAGE; savePrefs(); render(); });
+  $("#bedClear").addEventListener("click", () => { bedSel.clear(); pop.querySelectorAll("input").forEach(c => c.checked = false); bedLabel(); quick = null; markTabs(); shown = PAGE; savePrefs(); render(); });
   document.addEventListener("click", e => { if (!pop.hidden && !$("#bedBox").contains(e.target)) pop.hidden = true; });
 }
 
@@ -650,14 +673,16 @@ function setupMuni(){
   const pop = $("#muniPop");
   $("#muniBtn").addEventListener("click", () => { pop.hidden = !pop.hidden; });
   $("#muniClose").addEventListener("click", () => { pop.hidden = true; });
-  $("#muniClear").addEventListener("click", () => { muniSel.clear(); pop.querySelectorAll("input").forEach(c => c.checked = false); muniLabel(); shown = PAGE; savePrefs(); render(); });
+  $("#muniClear").addEventListener("click", () => { muniSel.clear(); pop.querySelectorAll("input").forEach(c => c.checked = false); muniLabel(); quick = null; markTabs(); shown = PAGE; savePrefs(); render(); });
   document.addEventListener("click", e => { if (!pop.hidden && !$("#muniBox").contains(e.target)) pop.hidden = true; });
 }
 
 function boot(){
   prefs(); setupMuni(); setupFloors(); setupBeds(); setupExport(); setupMode();
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
-  ["q","type","pmin","pmax","smin","smax","src","sort"].forEach(k => els[k].addEventListener("input", () => { shown = PAGE; savePrefs(); render(); }));
+  ["q","type","pmin","pmax","smin","smax","src","sort"].forEach(k => els[k].addEventListener("input", () => { quick = null; markTabs(); shown = PAGE; savePrefs(); render(); }));
+  els.counts.addEventListener("click", e => { const b = e.target.closest("[data-quick]"); if (b) setQuick(quick === b.dataset.quick ? null : b.dataset.quick); });
+  $("#quickOff").addEventListener("click", () => setQuick(null));
   els.more.addEventListener("click", () => { shown += PAGE; render(); });
 }
 boot();
@@ -691,4 +716,4 @@ async function load(){
 load(); setInterval(load, 60000);
 fetch("/api/me").then(r => r.json()).then(m => { const a = document.getElementById("acct"); if (m.admin) { a.textContent = "Διαχείριση"; a.href = "/admin"; } else a.textContent = m.org + " · Λογαριασμός"; }).catch(() => {});
 </script>
-<script src="/i18n.js?v=12" defer></script></body></html>
+<script src="/i18n.js?v=13" defer></script></body></html>
